@@ -11,7 +11,11 @@ import {
   Tooltip,
   Legend,
 } from 'recharts';
-import type { HourlyTrafficPoint, RoadImpactRecord } from '../../types/traffic';
+import type {
+  HourlyTrafficPoint,
+  ModalImpactRecord,
+  RoadImpactRecord,
+} from '../../types/traffic';
 
 interface VolumeTimelineChartProps {
   data: HourlyTrafficPoint[];
@@ -19,35 +23,33 @@ interface VolumeTimelineChartProps {
 
 const tooltipStyle: React.CSSProperties = {
   backgroundColor: 'var(--color-bg-glass-strong)',
-  borderColor: 'var(--color-border-subtle)',
+  borderColor: 'var(--color-border-strong)',
   borderRadius: 'var(--radius-control)',
-  fontSize: 12,
+  fontSize: 11,
   color: 'var(--color-text-primary)',
 };
 
 export const VolumeTimelineChart: React.FC<VolumeTimelineChartProps> = ({ data }) => {
   return (
-    <div className="p-card rounded-control bg-bg-surface/80 border border-border-subtle">
-      <div className="mb-2">
-        <h3 className="text-xs font-semibold text-text-primary">
-          Traffic Volume (06:00 – 22:00)
+    <div className="px-4 py-4 border-b border-border-subtle">
+      <div className="mb-2.5 flex items-baseline justify-between gap-2">
+        <h3 className="font-heading text-xs font-semibold text-text-primary">
+          Hourly Traffic Volume
         </h3>
-        <p className="text-[11px] text-text-secondary mt-0.5">
-          Baseline vs. proposed throughput
-        </p>
+        <span className="text-[10px] text-text-muted">06:00 – 22:00</span>
       </div>
 
-      <div className="h-[190px] w-full">
+      <div className="h-[155px] w-full">
         <ResponsiveContainer width="100%" height="100%">
-          <AreaChart data={data} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
+          <AreaChart data={data} margin={{ top: 6, right: 6, left: -14, bottom: 0 }}>
             <defs>
               <linearGradient id="baseVolGrad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="5%" stopColor="var(--color-text-muted)" stopOpacity={0.28} />
-                <stop offset="95%" stopColor="var(--color-text-muted)" stopOpacity={0} />
+                <stop offset="5%" stopColor="#737373" stopOpacity={0.25} />
+                <stop offset="95%" stopColor="#737373" stopOpacity={0} />
               </linearGradient>
               <linearGradient id="modVolGrad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="5%" stopColor="var(--color-accent)" stopOpacity={0.32} />
-                <stop offset="95%" stopColor="var(--color-accent)" stopOpacity={0} />
+                <stop offset="5%" stopColor="#ffffff" stopOpacity={0.28} />
+                <stop offset="95%" stopColor="#ffffff" stopOpacity={0} />
               </linearGradient>
             </defs>
             <CartesianGrid stroke="var(--color-border-subtle)" strokeDasharray="3 3" vertical={false} />
@@ -65,13 +67,13 @@ export const VolumeTimelineChart: React.FC<VolumeTimelineChartProps> = ({ data }
               tickFormatter={(v) => `${(Number(v) / 1000).toFixed(0)}k`}
             />
             <Tooltip contentStyle={tooltipStyle} />
-            <Legend wrapperStyle={{ fontSize: 11, paddingTop: 6 }} />
+            <Legend wrapperStyle={{ fontSize: 10, paddingTop: 4 }} />
             <Area
               type="monotone"
               dataKey="baselineVolume"
               name="Baseline"
-              stroke="var(--color-text-secondary)"
-              strokeWidth={1.75}
+              stroke="#737373"
+              strokeWidth={1.5}
               strokeDasharray="4 3"
               fill="url(#baseVolGrad)"
             />
@@ -79,7 +81,7 @@ export const VolumeTimelineChart: React.FC<VolumeTimelineChartProps> = ({ data }
               type="monotone"
               dataKey="modifiedVolume"
               name="Proposed"
-              stroke="var(--color-accent)"
+              stroke="#ffffff"
               strokeWidth={2}
               fill="url(#modVolGrad)"
             />
@@ -98,19 +100,17 @@ export const SpeedTransitComparisonChart: React.FC<SpeedTransitComparisonChartPr
   data,
 }) => {
   return (
-    <div className="p-card rounded-control bg-bg-surface/80 border border-border-subtle">
-      <div className="mb-2">
-        <h3 className="text-xs font-semibold text-text-primary">
+    <div className="px-4 py-4 border-b border-border-subtle">
+      <div className="mb-2.5 flex items-baseline justify-between gap-2">
+        <h3 className="font-heading text-xs font-semibold text-text-primary">
           Bus Travel Time (8 km)
         </h3>
-        <p className="text-[11px] text-text-secondary mt-0.5">
-          Minutes across peak hours
-        </p>
+        <span className="text-[10px] text-text-muted">min</span>
       </div>
 
-      <div className="h-[190px] w-full">
+      <div className="h-[155px] w-full">
         <ResponsiveContainer width="100%" height="100%">
-          <BarChart data={data} margin={{ top: 8, right: 8, left: -16, bottom: 0 }}>
+          <BarChart data={data} margin={{ top: 6, right: 6, left: -18, bottom: 0 }}>
             <CartesianGrid stroke="var(--color-border-subtle)" strokeDasharray="3 3" vertical={false} />
             <XAxis
               dataKey="hour"
@@ -126,20 +126,20 @@ export const SpeedTransitComparisonChart: React.FC<SpeedTransitComparisonChartPr
               unit="m"
             />
             <Tooltip contentStyle={tooltipStyle} />
-            <Legend wrapperStyle={{ fontSize: 11, paddingTop: 6 }} />
+            <Legend wrapperStyle={{ fontSize: 10, paddingTop: 4 }} />
             <Bar
               dataKey="baselineTransitTime"
               name="Baseline"
-              fill="var(--color-text-muted)"
+              fill="#52525b"
               radius={[2, 2, 0, 0]}
-              maxBarSize={14}
+              maxBarSize={12}
             />
             <Bar
               dataKey="modifiedTransitTime"
               name="Proposed"
-              fill="var(--color-accent)"
+              fill="#ffffff"
               radius={[2, 2, 0, 0]}
-              maxBarSize={14}
+              maxBarSize={12}
             />
           </BarChart>
         </ResponsiveContainer>
@@ -173,19 +173,17 @@ export const CongestionDistributionChart: React.FC<CongestionDistributionChartPr
   ];
 
   return (
-    <div className="p-card rounded-control bg-bg-surface/80 border border-border-subtle">
-      <div className="mb-2">
-        <h3 className="text-xs font-semibold text-text-primary">
-          Congestion Distribution
+    <div className="px-4 py-4 border-b border-border-subtle">
+      <div className="mb-2.5 flex items-baseline justify-between gap-2">
+        <h3 className="font-heading text-xs font-semibold text-text-primary">
+          Corridors by Load Band
         </h3>
-        <p className="text-[11px] text-text-secondary mt-0.5">
-          Corridors by load band
-        </p>
+        <span className="text-[10px] text-text-muted">{roadImpacts.length} roads</span>
       </div>
 
-      <div className="h-[180px] w-full">
+      <div className="h-[150px] w-full">
         <ResponsiveContainer width="100%" height="100%">
-          <BarChart data={chartData} margin={{ top: 8, right: 8, left: -18, bottom: 0 }}>
+          <BarChart data={chartData} margin={{ top: 6, right: 6, left: -20, bottom: 0 }}>
             <CartesianGrid stroke="var(--color-border-subtle)" strokeDasharray="3 3" vertical={false} />
             <XAxis
               dataKey="category"
@@ -201,9 +199,56 @@ export const CongestionDistributionChart: React.FC<CongestionDistributionChartPr
               axisLine={false}
             />
             <Tooltip contentStyle={tooltipStyle} />
-            <Legend wrapperStyle={{ fontSize: 11, paddingTop: 6 }} />
-            <Bar dataKey="Baseline" fill="var(--color-text-muted)" radius={[2, 2, 0, 0]} maxBarSize={24} />
-            <Bar dataKey="Proposed" fill="var(--color-accent)" radius={[2, 2, 0, 0]} maxBarSize={24} />
+            <Legend wrapperStyle={{ fontSize: 10, paddingTop: 4 }} />
+            <Bar dataKey="Baseline" fill="#52525b" radius={[2, 2, 0, 0]} maxBarSize={20} />
+            <Bar dataKey="Proposed" fill="#ffffff" radius={[2, 2, 0, 0]} maxBarSize={20} />
+          </BarChart>
+        </ResponsiveContainer>
+      </div>
+    </div>
+  );
+};
+
+interface ModalSpeedChartProps {
+  records: ModalImpactRecord[];
+}
+
+export const ModalSpeedChart: React.FC<ModalSpeedChartProps> = ({ records }) => {
+  const chartData = records.map((r) => ({
+    mode: r.mode.replace('Two-wheelers', '2W').replace('Auto-rickshaws', 'Autos').replace('City buses', 'Buses'),
+    Baseline: Number(r.baselineSpeedKmh.toFixed(1)),
+    Proposed: Number(r.modifiedSpeedKmh.toFixed(1)),
+  }));
+
+  return (
+    <div className="px-4 py-4 border-b border-border-subtle">
+      <div className="mb-2.5 flex items-baseline justify-between gap-2">
+        <h3 className="font-heading text-xs font-semibold text-text-primary">
+          Speed by Mode (km/h)
+        </h3>
+        <span className="text-[10px] text-text-muted">km/h</span>
+      </div>
+
+      <div className="h-[155px] w-full">
+        <ResponsiveContainer width="100%" height="100%">
+          <BarChart data={chartData} margin={{ top: 6, right: 6, left: -18, bottom: 0 }}>
+            <CartesianGrid stroke="var(--color-border-subtle)" strokeDasharray="3 3" vertical={false} />
+            <XAxis
+              dataKey="mode"
+              stroke="var(--color-text-muted)"
+              tick={{ fontSize: 10, fill: 'var(--color-text-secondary)' }}
+              tickLine={false}
+            />
+            <YAxis
+              stroke="var(--color-text-muted)"
+              tick={{ fontSize: 10, fill: 'var(--color-text-secondary)' }}
+              tickLine={false}
+              axisLine={false}
+            />
+            <Tooltip contentStyle={tooltipStyle} />
+            <Legend wrapperStyle={{ fontSize: 10, paddingTop: 4 }} />
+            <Bar dataKey="Baseline" fill="#52525b" radius={[2, 2, 0, 0]} maxBarSize={16} />
+            <Bar dataKey="Proposed" fill="#ffffff" radius={[2, 2, 0, 0]} maxBarSize={16} />
           </BarChart>
         </ResponsiveContainer>
       </div>

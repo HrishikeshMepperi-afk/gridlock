@@ -163,6 +163,7 @@ export type ActivePage =
   | 'command-centre'
   | 'network'
   | 'interventions'
+  | 'projects'
   | 'impact'
   | 'collaborate'
   | 'settings';

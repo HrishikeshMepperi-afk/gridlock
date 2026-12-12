@@ -7,10 +7,13 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { clsx } from 'clsx';
-import { CITY_NETWORKS } from '../data/cities';
-import { getActiveProject, useProjectStore } from '../store/useProjectStore';
+import {
+  getActiveProject,
+  resolveProjectNetwork,
+  useProjectStore,
+} from '../store/useProjectStore';
 import type { ReviewStage } from '../types/project';
-import { formatReviewStage } from '../utils/formatters';
+import { formatReviewStage, truncateLabel } from '../utils/formatters';
 import { Button } from '../components/common/Button';
 import { Badge } from '../components/common/Badge';
 
@@ -23,14 +26,27 @@ const PIPELINE_STAGES: { id: ReviewStage; label: string }[] = [
 
 export const CollaborativePlanning: React.FC = () => {
   const activeProject = useProjectStore(getActiveProject);
+  const customNetworks = useProjectStore((s) => s.customNetworks);
+  const customRoadsByProject = useProjectStore((s) => s.customRoadsByProject);
+  const customIntersectionsByProject = useProjectStore(
+    (s) => s.customIntersectionsByProject
+  );
+  const removedRoadIdsByProject = useProjectStore(
+    (s) => s.removedRoadIdsByProject
+  );
   const setReviewStage = useProjectStore((s) => s.setReviewStage);
   const addReviewComment = useProjectStore((s) => s.addReviewComment);
   const toggleCommentResolved = useProjectStore((s) => s.toggleCommentResolved);
   const toggleChecklistItem = useProjectStore((s) => s.toggleChecklistItem);
   const selectTarget = useProjectStore((s) => s.selectTarget);
 
-  const network =
-    CITY_NETWORKS[activeProject.cityId] ?? CITY_NETWORKS['hyderabad-hitec'];
+  const network = resolveProjectNetwork(
+    activeProject,
+    customNetworks,
+    customRoadsByProject,
+    customIntersectionsByProject,
+    removedRoadIdsByProject
+  );
 
   const [commentBody, setCommentBody] = useState('');
   const [selectedPin, setSelectedPin] = useState('scenario');
@@ -76,12 +92,12 @@ export const CollaborativePlanning: React.FC = () => {
   const completedChecks = activeProject.checklist.filter((c) => c.completed).length;
 
   return (
-    <div className="p-panel space-y-4">
+    <div>
       {/* Stage pipeline */}
-      <section className="space-y-2">
+      <section className="px-4 py-4 border-b border-border-subtle space-y-3">
         <div className="flex items-center justify-between text-xs">
-          <span className="font-medium text-text-primary">Approval Stage</span>
-          <span style={{ color: stageMeta.color }}>{stageMeta.label}</span>
+          <h3 className="font-heading font-semibold text-text-primary">Approval Stage</h3>
+          <span className="text-text-secondary font-medium">{stageMeta.label}</span>
         </div>
 
         <div className="grid grid-cols-2 gap-gap">
@@ -117,24 +133,24 @@ export const CollaborativePlanning: React.FC = () => {
       </section>
 
       {/* Sign-off checklist */}
-      <section className="space-y-2 pt-2 border-t border-border-subtle">
+      <section className="px-4 py-4 border-b border-border-subtle space-y-3">
         <div className="flex items-center justify-between text-xs">
-          <span className="font-medium text-text-primary">Sign-off Checklist</span>
-          <span className="text-accent tabular-nums">
+          <h3 className="font-heading font-semibold text-text-primary">Sign-off Checklist</h3>
+          <span className="text-text-primary tabular-nums">
             {completedChecks}/{activeProject.checklist.length}
           </span>
         </div>
 
-        <div className="space-y-1.5">
+        <div className="divide-y divide-border-subtle/60">
           {activeProject.checklist.map((item) => (
             <button
               key={item.id}
               type="button"
               onClick={() => toggleChecklistItem(item.id)}
-              className="w-full p-2.5 rounded-control bg-bg-surface/70 border border-border-subtle hover:border-border-strong text-left flex items-start gap-2 transition-colors cursor-pointer"
+              className="w-full py-2.5 px-2 -mx-2 rounded-control hover:bg-white/[0.03] text-left flex items-start gap-2 transition-colors cursor-pointer"
             >
               {item.completed ? (
-                <CheckCircle2 className="w-4 h-4 text-flow-free shrink-0 mt-0.5" />
+                <CheckCircle2 className="w-4 h-4 text-text-primary shrink-0 mt-0.5" />
               ) : (
                 <Circle className="w-4 h-4 text-text-muted shrink-0 mt-0.5" />
               )}
@@ -155,10 +171,10 @@ export const CollaborativePlanning: React.FC = () => {
       </section>
 
       {/* Review notes */}
-      <section className="space-y-2.5 pt-2 border-t border-border-subtle">
-        <div className="text-xs font-medium text-text-primary">
+      <section className="px-4 py-4 space-y-3">
+        <h3 className="font-heading text-xs font-semibold text-text-primary">
           Review Notes ({activeProject.comments.length})
-        </div>
+        </h3>
 
         <form onSubmit={handleAddComment} className="space-y-2">
           <select
@@ -169,12 +185,12 @@ export const CollaborativePlanning: React.FC = () => {
             <option value="scenario">Overall Scenario</option>
             {network.roads.map((r) => (
               <option key={r.id} value={`road:${r.id}`}>
-                {r.name}
+                {truncateLabel(r.name)}
               </option>
             ))}
             {network.intersections.map((i) => (
               <option key={i.id} value={`int:${i.id}`}>
-                {i.name}
+                {truncateLabel(i.name)}
               </option>
             ))}
           </select>
@@ -199,15 +215,13 @@ export const CollaborativePlanning: React.FC = () => {
           </Button>
         </form>
 
-        <div className="space-y-2">
+        <div className="divide-y divide-border-subtle/60">
           {activeProject.comments.map((comment) => (
             <div
               key={comment.id}
               className={clsx(
-                'p-card rounded-control border space-y-2',
-                comment.resolved
-                  ? 'bg-bg-main/50 border-border-subtle opacity-65'
-                  : 'bg-bg-surface/80 border-border-subtle'
+                'py-3 space-y-2',
+                comment.resolved && 'opacity-60'
               )}
             >
               <div className="flex items-center justify-between gap-gap">
@@ -219,7 +233,7 @@ export const CollaborativePlanning: React.FC = () => {
                 >
                   {comment.resolved ? (
                     <>
-                      <CheckCircle2 className="w-3.5 h-3.5 text-flow-free" />
+                      <CheckCircle2 className="w-3.5 h-3.5 text-text-primary" />
                       Resolved
                     </>
                   ) : (
@@ -244,7 +258,7 @@ export const CollaborativePlanning: React.FC = () => {
                     className="inline-flex items-center gap-1 text-[11px] text-accent hover:underline cursor-pointer"
                   >
                     <Crosshair className="w-3 h-3" />
-                    {comment.targetName}
+                    {truncateLabel(comment.targetName)}
                   </button>
                 )}
             </div>

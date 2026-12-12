@@ -4,8 +4,8 @@ import {
   parseOrThrow,
   uuidParamSchema,
 } from '../../schemas/common.js';
-import { triggerSimulationBodySchema } from '../../schemas/planning.schema.js';
 import { NotImplementedError } from '../../utils/errors.js';
+import { handleTriggerSimulation } from './simulation.controller.js';
 
 /**
  * Workstream 4: Traffic Simulation Engine
@@ -20,13 +20,7 @@ export async function simulationsRoutes(app: FastifyInstance): Promise<void> {
     );
   });
 
-  app.post('/', async (request) => {
-    parseOrThrow(triggerSimulationBodySchema, request.body);
-    throw new NotImplementedError(
-      'POST /api/v1/simulations',
-      'Developer 4 (Traffic Simulation Engine)'
-    );
-  });
+  app.post('/', handleTriggerSimulation);
 
   app.get('/:id', async (request) => {
     parseOrThrow(uuidParamSchema, request.params);

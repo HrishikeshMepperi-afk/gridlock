@@ -1,4 +1,4 @@
-import { readFile } from 'node:fs/promises';
+import { readdir, readFile } from 'node:fs/promises';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { pool, closeDatabasePool } from './client.js';
@@ -7,13 +7,20 @@ import { logger } from '../config/logger.js';
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
 async function runInitMigration(): Promise<void> {
-  const sqlPath = resolve(__dirname, '../../drizzle/0001_initial_postgis.sql');
-  const sqlContent = await readFile(sqlPath, 'utf-8');
+  const drizzleDir = resolve(__dirname, '../../drizzle');
+  const files = (await readdir(drizzleDir))
+    .filter((f) => f.endsWith('.sql'))
+    .sort();
 
-  logger.info({ sqlPath }, 'Applying initial PostgreSQL + PostGIS schema');
   const client = await pool.connect();
   try {
-    await client.query(sqlContent);
+    for (const file of files) {
+      const sqlPath = resolve(drizzleDir, file);
+      const sqlContent = await readFile(sqlPath, 'utf-8');
+      logger.info({ file }, 'Applying SQL migration');
+      await client.query(sqlContent);
+    }
+
     const tablesRes = await client.query<{ tablename: string }>(
       `SELECT tablename FROM pg_tables WHERE schemaname = 'public' ORDER BY tablename`
     );
@@ -22,10 +29,11 @@ async function runInitMigration(): Promise<void> {
     );
     logger.info(
       {
+        migrationsApplied: files,
         postgisVersion: postgisRes.rows[0]?.version,
         tables: tablesRes.rows.map((r) => r.tablename),
       },
-      'Database schema initialized successfully'
+      'Database migrations applied successfully'
     );
   } finally {
     client.release();

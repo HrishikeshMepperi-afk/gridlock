@@ -4,19 +4,27 @@ import { MapboxOverlay } from '@deck.gl/mapbox';
 import type { CityNetwork, ScenarioViewMode } from '../../types/simulation';
 import type { MapLayer, MapLayerId, TrafficFlow } from '../../types/traffic';
 import type { SelectedTarget } from '../../store/useProjectStore';
+import { useProjectStore } from '../../store/useProjectStore';
 import { useAppStore } from '../../store/useAppStore';
 import type { MapControlActions } from './MapControls';
 import { FallbackSvgMap } from './FallbackSvgMap';
 import {
-  OSM_BASEMAP_LAYER_IDS,
+  EMPTY_FC,
+  applyBasemapPalette,
   buildContextGeoJson,
   buildDarkMapStyle,
   buildIntersectionsGeoJson,
   buildMetroGeoJson,
   buildRoadsGeoJson,
+  buildTrafficHeatmapGeoJson,
   buildWaterGeoJson,
+  createTrafficSignalImageData,
 } from './mapStyleBuilder';
 import { buildTrafficFlowLayer } from './deckLayers';
+import {
+  buildCurvedRoadCoordinates,
+  getSegmentMidpoints,
+} from '../../utils/roadCurve';
 
 interface MapViewProps {
   network: CityNetwork;
@@ -51,10 +59,22 @@ export const MapView: React.FC<MapViewProps> = ({
   onControlsReady,
 }) => {
   const basemapStyle = useAppStore((s) => s.basemapStyle);
+  const roadDraw = useProjectStore((s) => s.roadDraw);
+  const addRoadAnchor = useProjectStore((s) => s.addRoadAnchor);
+  const updateRoadAnchor = useProjectStore((s) => s.updateRoadAnchor);
+  const updateRoadBendMidpoint = useProjectStore((s) => s.updateRoadBendMidpoint);
+  const undoRoadAnchor = useProjectStore((s) => s.undoRoadAnchor);
+  const cancelRoadDraw = useProjectStore((s) => s.cancelRoadDraw);
+  const commitCustomRoad = useProjectStore((s) => s.commitCustomRoad);
+
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const overlayRef = useRef<MapboxOverlay | null>(null);
   const mapLoadedRef = useRef(false);
+  const roadDrawActiveRef = useRef(roadDraw.active);
+  roadDrawActiveRef.current = roadDraw.active;
+  const dragHandleRef = useRef<{ kind: 'anchor' | 'bend'; index: number } | null>(null);
+  const suppressNextClickRef = useRef(false);
 
   const [useFallback, setUseFallback] = useState<boolean>(() => !isWebGLSupported());
   const [zoom, setZoom] = useState<number>(network.zoom);
@@ -79,6 +99,10 @@ export const MapView: React.FC<MapViewProps> = ({
   const roadsGeoJson = useMemo(
     () => buildRoadsGeoJson(network, roadStates, selectedTarget),
     [network, roadStates, selectedTarget]
+  );
+  const trafficHeatmapGeoJson = useMemo(
+    () => buildTrafficHeatmapGeoJson(network, roadStates),
+    [network, roadStates]
   );
   const intersectionsGeoJson = useMemo(
     () => buildIntersectionsGeoJson(network, selectedTarget),
@@ -109,6 +133,7 @@ export const MapView: React.FC<MapViewProps> = ({
           contextGeoJson,
           metroGeoJson,
           roadsGeoJson,
+          trafficHeatmapGeoJson,
           intersectionsGeoJson,
         }),
       });
@@ -121,7 +146,26 @@ export const MapView: React.FC<MapViewProps> = ({
     const overlay = new MapboxOverlay({ interleaved: false, layers: [] });
     overlayRef.current = overlay;
 
+    const registerSignalIcons = () => {
+      if (!map.hasImage('traffic-signal')) {
+        const img = createTrafficSignalImageData(false);
+        if (img) map.addImage('traffic-signal', img, { pixelRatio: 2 });
+      }
+      if (!map.hasImage('traffic-signal-tsp')) {
+        const imgTsp = createTrafficSignalImageData(true);
+        if (imgTsp) map.addImage('traffic-signal-tsp', imgTsp, { pixelRatio: 2 });
+      }
+    };
+
+    map.on('style.load', registerSignalIcons);
+    map.on('styleimagemissing', (e) => {
+      if (e.id === 'traffic-signal' || e.id === 'traffic-signal-tsp') {
+        registerSignalIcons();
+      }
+    });
+
     map.on('load', () => {
+      registerSignalIcons();
       mapLoadedRef.current = true;
       try {
         map.addControl(overlay as unknown as maplibregl.IControl);
@@ -134,29 +178,116 @@ export const MapView: React.FC<MapViewProps> = ({
       setZoom(map.getZoom());
     });
 
-    map.on('click', 'intersections-ring', (e) => {
+    const handleIntersectionClick = (e: maplibregl.MapLayerMouseEvent) => {
+      if (roadDrawActiveRef.current) return;
       const id = e.features?.[0]?.properties?.id;
       if (id) onSelectTargetRef.current({ type: 'intersection', id: String(id) });
-    });
+    };
+
+    map.on('click', 'intersections-ring', handleIntersectionClick);
+    map.on('click', 'intersections-signal-icon', handleIntersectionClick);
 
     map.on('click', 'road-hit-target', (e) => {
-      const hits = map.queryRenderedFeatures(e.point, { layers: ['intersections-ring'] });
+      if (roadDrawActiveRef.current) return;
+      const hits = map.queryRenderedFeatures(e.point, {
+        layers: ['intersections-ring', 'intersections-signal-icon'],
+      });
       if (hits.length > 0) return;
       const id = e.features?.[0]?.properties?.id;
       if (id) onSelectTargetRef.current({ type: 'road', id: String(id) });
     });
 
+    // Manual Curved Road Drawing interactions
+    map.on('mousedown', (e) => {
+      if (!roadDrawActiveRef.current) return;
+      const anchorHits = map.queryRenderedFeatures(e.point, {
+        layers: ['road-draw-anchors'],
+      });
+      if (anchorHits.length > 0) {
+        const idx = Number(anchorHits[0].properties?.index);
+        if (Number.isFinite(idx)) {
+          e.preventDefault();
+          dragHandleRef.current = { kind: 'anchor', index: idx };
+          suppressNextClickRef.current = true;
+          map.dragPan.disable();
+          map.getCanvas().style.cursor = 'grabbing';
+          return;
+        }
+      }
+
+      const bendHits = map.queryRenderedFeatures(e.point, {
+        layers: ['road-draw-bends'],
+      });
+      if (bendHits.length > 0) {
+        const idx = Number(bendHits[0].properties?.index);
+        if (Number.isFinite(idx)) {
+          e.preventDefault();
+          dragHandleRef.current = { kind: 'bend', index: idx };
+          suppressNextClickRef.current = true;
+          map.dragPan.disable();
+          map.getCanvas().style.cursor = 'grabbing';
+        }
+      }
+    });
+
+    map.on('mousemove', (e) => {
+      if (!roadDrawActiveRef.current) return;
+      const drag = dragHandleRef.current;
+      if (drag) {
+        const coord: [number, number] = [e.lngLat.lng, e.lngLat.lat];
+        if (drag.kind === 'anchor') {
+          updateRoadAnchor(drag.index, coord);
+        } else {
+          updateRoadBendMidpoint(drag.index, coord);
+        }
+        return;
+      }
+
+      const handleHits = map.queryRenderedFeatures(e.point, {
+        layers: ['road-draw-anchors', 'road-draw-bends'],
+      });
+      map.getCanvas().style.cursor = handleHits.length > 0 ? 'grab' : 'crosshair';
+    });
+
+    const stopDrag = () => {
+      if (dragHandleRef.current) {
+        dragHandleRef.current = null;
+        map.dragPan.enable();
+        map.getCanvas().style.cursor = roadDrawActiveRef.current ? 'crosshair' : '';
+      }
+    };
+
+    map.on('mouseup', stopDrag);
+    map.on('click', (e) => {
+      if (!roadDrawActiveRef.current) return;
+      if (suppressNextClickRef.current) {
+        suppressNextClickRef.current = false;
+        return;
+      }
+      const handleHits = map.queryRenderedFeatures(e.point, {
+        layers: ['road-draw-anchors', 'road-draw-bends'],
+      });
+      if (handleHits.length > 0) return;
+      addRoadAnchor([e.lngLat.lng, e.lngLat.lat]);
+    });
+
     const handleEnter = () => {
-      map.getCanvas().style.cursor = 'pointer';
+      if (!roadDrawActiveRef.current) {
+        map.getCanvas().style.cursor = 'pointer';
+      }
     };
     const handleLeave = () => {
-      map.getCanvas().style.cursor = '';
+      if (!roadDrawActiveRef.current) {
+        map.getCanvas().style.cursor = '';
+      }
     };
 
     map.on('mouseenter', 'road-hit-target', handleEnter);
     map.on('mouseleave', 'road-hit-target', handleLeave);
     map.on('mouseenter', 'intersections-ring', handleEnter);
     map.on('mouseleave', 'intersections-ring', handleLeave);
+    map.on('mouseenter', 'intersections-signal-icon', handleEnter);
+    map.on('mouseleave', 'intersections-signal-icon', handleLeave);
 
     map.on('error', (err) => {
       const msg = String(err?.error?.message ?? '');
@@ -179,6 +310,9 @@ export const MapView: React.FC<MapViewProps> = ({
     if (!map || !mapLoadedRef.current) return;
 
     (map.getSource('roads') as maplibregl.GeoJSONSource | undefined)?.setData(roadsGeoJson);
+    (map.getSource('traffic-heatmap') as maplibregl.GeoJSONSource | undefined)?.setData(
+      trafficHeatmapGeoJson
+    );
     (map.getSource('intersections') as maplibregl.GeoJSONSource | undefined)?.setData(
       intersectionsGeoJson
     );
@@ -191,20 +325,79 @@ export const MapView: React.FC<MapViewProps> = ({
 
     setVis('road-casing', layerVisible.roadNetwork);
     setVis('road-base', layerVisible.roadNetwork);
-    setVis('road-congestion', layerVisible.trafficCongestion && layerVisible.roadNetwork);
+    setVis('traffic-heatmap', layerVisible.trafficCongestion && layerVisible.roadNetwork);
     setVis('road-bus-routes', layerVisible.busRoutes);
     setVis('metro-corridors', layerVisible.metroCorridors);
     setVis('road-closures', layerVisible.roadClosures);
     setVis('intersections-ring', layerVisible.trafficSignals);
-    setVis('intersections-core', layerVisible.trafficSignals);
+    setVis('intersections-signal-icon', layerVisible.trafficSignals);
 
-    const showOsm = basemapStyle === 'dark-osm';
-    for (const id of OSM_BASEMAP_LAYER_IDS) {
-      setVis(id, showOsm);
+    applyBasemapPalette(map, basemapStyle);
+  }, [roadsGeoJson, trafficHeatmapGeoJson, intersectionsGeoJson, layerVisible, basemapStyle]);
+
+  // Sync interactive curved road drawing preview & handles
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapLoadedRef.current) return;
+
+    const lineSrc = map.getSource('road-draw-line') as maplibregl.GeoJSONSource | undefined;
+    const anchorSrc = map.getSource('road-draw-anchors') as maplibregl.GeoJSONSource | undefined;
+    const bendSrc = map.getSource('road-draw-bends') as maplibregl.GeoJSONSource | undefined;
+
+    if (!roadDraw.active) {
+      lineSrc?.setData(EMPTY_FC);
+      anchorSrc?.setData(EMPTY_FC);
+      bendSrc?.setData(EMPTY_FC);
+      map.getCanvas().style.cursor = '';
+      return;
     }
-    setVis('water-fill', !showOsm);
-    setVis('context-roads', !showOsm);
-  }, [roadsGeoJson, intersectionsGeoJson, layerVisible, basemapStyle]);
+
+    map.getCanvas().style.cursor = 'crosshair';
+
+    const curved = buildCurvedRoadCoordinates(
+      roadDraw.anchors,
+      roadDraw.bendMidpoints,
+      roadDraw.smoothness
+    );
+
+    lineSrc?.setData(
+      curved.length >= 2
+        ? {
+            type: 'FeatureCollection',
+            features: [
+              {
+                type: 'Feature',
+                properties: {},
+                geometry: { type: 'LineString', coordinates: curved },
+              },
+            ],
+          }
+        : EMPTY_FC
+    );
+
+    anchorSrc?.setData({
+      type: 'FeatureCollection',
+      features: roadDraw.anchors.map((coord, idx) => ({
+        type: 'Feature',
+        properties: { index: idx },
+        geometry: { type: 'Point', coordinates: coord },
+      })),
+    });
+
+    const mids = getSegmentMidpoints(
+      roadDraw.anchors,
+      roadDraw.bendMidpoints,
+      roadDraw.smoothness
+    );
+    bendSrc?.setData({
+      type: 'FeatureCollection',
+      features: mids.map((coord, idx) => ({
+        type: 'Feature',
+        properties: { index: idx },
+        geometry: { type: 'Point', coordinates: coord },
+      })),
+    });
+  }, [roadDraw]);
 
   useEffect(() => {
     if (useFallback) return;
@@ -299,6 +492,39 @@ export const MapView: React.FC<MapViewProps> = ({
         />
       ) : (
         <div ref={containerRef} className="w-full h-full" />
+      )}
+
+      {roadDraw.active && (
+        <div className="fixed top-4 left-1/2 -translate-x-1/2 z-30 glass-panel px-3.5 py-2 flex items-center gap-3 shadow-2xl">
+          <span className="text-xs text-text-primary">
+            Click map to place points · Drag white points or amber handles to curve bends
+          </span>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={undoRoadAnchor}
+              disabled={roadDraw.anchors.length === 0}
+              className="px-2 py-1 rounded-control text-[11px] bg-bg-elevated border border-border-subtle text-text-secondary hover:text-text-primary disabled:opacity-40 cursor-pointer"
+            >
+              Undo
+            </button>
+            <button
+              type="button"
+              onClick={cancelRoadDraw}
+              className="px-2 py-1 rounded-control text-[11px] bg-bg-elevated border border-border-subtle text-text-secondary hover:text-text-primary cursor-pointer"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={() => commitCustomRoad()}
+              disabled={roadDraw.anchors.length < 2}
+              className="px-2.5 py-1 rounded-control text-[11px] font-medium bg-white text-black hover:bg-neutral-200 disabled:opacity-40 cursor-pointer"
+            >
+              Add &amp; Simulate
+            </button>
+          </div>
+        </div>
       )}
     </div>
   );

@@ -27,9 +27,9 @@ export const VehicleMixBar: React.FC<VehicleMixBarProps> = ({
   compact = false,
 }) => {
   return (
-    <div className="space-y-2">
+    <div className="space-y-2.5">
       <div className="flex items-center justify-between text-[11px]">
-        <span className="text-text-secondary">Vehicle mix</span>
+        <span className="text-text-secondary font-medium">Vehicle mix</span>
       </div>
 
       <div className="h-2 w-full rounded-control overflow-hidden flex bg-bg-main gap-0.5">

@@ -15,7 +15,7 @@ import { clsx } from 'clsx';
 import type { CityNetwork, InterventionType } from '../../types/simulation';
 import type { SelectedTarget } from '../../store/useProjectStore';
 import { useProjectStore } from '../../store/useProjectStore';
-import { formatInrLakhs } from '../../utils/formatters';
+import { formatInrLakhs, truncateLabel } from '../../utils/formatters';
 import { Button } from '../common/Button';
 
 interface InterventionFormProps {
@@ -43,48 +43,48 @@ const INTERVENTION_OPTIONS: {
     type: 'bus_lane',
     label: 'Bus Lane',
     icon: Bus,
-    accent: 'text-accent',
-    activeBorder: 'border-accent bg-accent/12',
+    accent: 'text-text-primary',
+    activeBorder: 'border-white bg-white/12',
     defaultCostLakhs: 185,
   },
   {
     type: 'signal_timing',
     label: 'Signal & TSP',
     icon: TrafficCone,
-    accent: 'text-flow-free',
-    activeBorder: 'border-flow-free bg-flow-free/12',
+    accent: 'text-text-primary',
+    activeBorder: 'border-white bg-white/12',
     defaultCostLakhs: 52,
   },
   {
     type: 'footpath_improvement',
     label: 'Footpath & Bay',
     icon: Footprints,
-    accent: 'text-accent',
-    activeBorder: 'border-accent bg-accent/12',
+    accent: 'text-text-primary',
+    activeBorder: 'border-white bg-white/12',
     defaultCostLakhs: 130,
   },
   {
     type: 'road_closure',
     label: 'Restrict / Ped',
     icon: Ban,
-    accent: 'text-flow-congested',
-    activeBorder: 'border-flow-congested bg-flow-congested/12',
+    accent: 'text-text-primary',
+    activeBorder: 'border-white bg-white/12',
     defaultCostLakhs: 240,
   },
   {
     type: 'junction_redesign',
     label: 'Junction Design',
     icon: GitFork,
-    accent: 'text-accent',
-    activeBorder: 'border-accent bg-accent/12',
+    accent: 'text-text-primary',
+    activeBorder: 'border-white bg-white/12',
     defaultCostLakhs: 195,
   },
   {
     type: 'speed_limit',
     label: 'Speed & Parking',
     icon: Gauge,
-    accent: 'text-flow-moderate',
-    activeBorder: 'border-flow-moderate bg-flow-moderate/12',
+    accent: 'text-text-primary',
+    activeBorder: 'border-white bg-white/12',
     defaultCostLakhs: 38,
   },
 ];
@@ -303,7 +303,7 @@ export const InterventionForm: React.FC<InterventionFormProps> = ({
   return (
     <section className="space-y-2">
       <div className="flex items-center justify-between">
-        <span className="text-xs font-medium text-text-primary">Add intervention</span>
+        <h3 className="font-heading text-xs font-semibold text-text-primary">Add intervention</h3>
         {activeForm && (
           <button
             type="button"
@@ -350,7 +350,7 @@ export const InterventionForm: React.FC<InterventionFormProps> = ({
             transition={{ duration: 0.16 }}
             className="overflow-hidden"
           >
-            <div className="mt-1 p-card rounded-control bg-bg-main/70 border border-border-strong space-y-3">
+            <div className="pt-3 mt-1 border-t border-border-subtle/60 space-y-3">
               <div className="flex items-center justify-between text-[11px]">
                 <span className="font-semibold text-text-primary">{activeMeta.label}</span>
                 <span className="text-text-secondary tabular-nums">
@@ -359,10 +359,10 @@ export const InterventionForm: React.FC<InterventionFormProps> = ({
               </div>
 
               {!isJunctionForm && (
-                <div className="text-[11px] text-text-secondary bg-bg-surface/80 px-2.5 py-1.5 rounded-control border border-border-subtle truncate">
+                <div className="text-[11px] text-text-secondary truncate">
                   Corridor:{' '}
-                  <strong className="text-text-primary">
-                    {selectedRoad?.name ?? network.roads[0]?.name}
+                  <strong className="text-text-primary" title={selectedRoad?.name ?? network.roads[0]?.name}>
+                    {truncateLabel(selectedRoad?.name ?? network.roads[0]?.name ?? '')}
                   </strong>
                 </div>
               )}
@@ -471,8 +471,8 @@ export const InterventionForm: React.FC<InterventionFormProps> = ({
                     />
                     Permit city buses &amp; feeders
                   </label>
-                  <div className="flex items-start gap-1.5 text-[11px] text-flow-moderate bg-flow-moderate/10 border border-flow-moderate/25 rounded-control p-2">
-                    <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                  <div className="flex items-start gap-1.5 text-[11px] text-text-secondary bg-bg-surface border border-border-subtle rounded-control p-2">
+                    <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5 text-text-primary" />
                     <span>Displaced private traffic redistributes to parallel streets.</span>
                   </div>
                 </div>
@@ -490,7 +490,7 @@ export const InterventionForm: React.FC<InterventionFormProps> = ({
                   >
                     {network.intersections.map((node) => (
                       <option key={node.id} value={node.id}>
-                        {node.name}
+                        {truncateLabel(node.name)}
                       </option>
                     ))}
                   </select>
@@ -515,7 +515,7 @@ export const InterventionForm: React.FC<InterventionFormProps> = ({
                       <div>
                         <div className="flex justify-between text-[11px] mb-1">
                           <span className="text-text-secondary">Arterial Green Split</span>
-                          <span className="text-flow-free tabular-nums">{greenSplit}%</span>
+                          <span className="text-text-primary tabular-nums">{greenSplit}%</span>
                         </div>
                         <input
                           type="range"
@@ -574,7 +574,7 @@ export const InterventionForm: React.FC<InterventionFormProps> = ({
                   <div>
                     <div className="flex justify-between text-[11px] mb-1">
                       <span className="text-text-secondary">Speed Limit</span>
-                      <span className="text-flow-moderate tabular-nums">{newSpeedLimit} km/h</span>
+                      <span className="text-text-primary tabular-nums">{newSpeedLimit} km/h</span>
                     </div>
                     <input
                       type="range"
