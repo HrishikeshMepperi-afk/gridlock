@@ -1,9 +1,9 @@
 import { useMemo } from 'react';
-import { CITY_NETWORKS } from '../data/cities';
 import { simulationEngine } from '../services/simulationEngine';
 import {
   getActiveInterventions,
   getActiveProject,
+  resolveProjectNetwork,
   useProjectStore,
 } from '../store/useProjectStore';
 
@@ -13,10 +13,33 @@ import {
  */
 export function useComputedAssessment() {
   const activeProject = useProjectStore(getActiveProject);
+  const customNetworks = useProjectStore((s) => s.customNetworks);
+  const customRoadsByProject = useProjectStore((s) => s.customRoadsByProject);
+  const customIntersectionsByProject = useProjectStore(
+    (s) => s.customIntersectionsByProject
+  );
+  const removedRoadIdsByProject = useProjectStore(
+    (s) => s.removedRoadIdsByProject
+  );
   const timeOfDayMinutes = useProjectStore((s) => s.runState.timeOfDayMinutes);
 
-  const network =
-    CITY_NETWORKS[activeProject.cityId] ?? CITY_NETWORKS['hyderabad-hitec'];
+  const network = useMemo(
+    () =>
+      resolveProjectNetwork(
+        activeProject,
+        customNetworks,
+        customRoadsByProject,
+        customIntersectionsByProject,
+        removedRoadIdsByProject
+      ),
+    [
+      activeProject,
+      customNetworks,
+      customRoadsByProject,
+      customIntersectionsByProject,
+      removedRoadIdsByProject,
+    ]
+  );
   const interventions = getActiveInterventions(activeProject);
 
   const assessment = useMemo(

@@ -24,7 +24,7 @@ export const SimulationControls: React.FC<SimulationControlsProps> = () => {
   const isCompleted = runState.status === 'completed';
 
   return (
-    <div className="p-card rounded-control bg-bg-surface/80 border border-border-subtle space-y-3">
+    <div className="px-4 py-4 border-b border-border-subtle space-y-3">
       <div className="flex items-center justify-between gap-gap">
         <div className="flex items-center bg-bg-main/80 border border-border-subtle rounded-control p-0.5">
           <button
@@ -33,7 +33,7 @@ export const SimulationControls: React.FC<SimulationControlsProps> = () => {
             className={clsx(
               'px-2.5 py-1 text-[11px] font-medium rounded-control transition-colors cursor-pointer',
               viewMode === 'baseline'
-                ? 'bg-bg-elevated text-text-primary'
+                ? 'bg-white text-black'
                 : 'text-text-secondary hover:text-text-primary'
             )}
           >
@@ -45,7 +45,7 @@ export const SimulationControls: React.FC<SimulationControlsProps> = () => {
             className={clsx(
               'px-2.5 py-1 text-[11px] font-medium rounded-control transition-colors cursor-pointer',
               viewMode === 'modified'
-                ? 'bg-accent/15 text-accent'
+                ? 'bg-white text-black'
                 : 'text-text-secondary hover:text-text-primary'
             )}
           >
@@ -58,7 +58,7 @@ export const SimulationControls: React.FC<SimulationControlsProps> = () => {
             <Button
               variant="secondary"
               size="xs"
-              leftIcon={<Pause className="w-3.5 h-3.5 text-flow-moderate" />}
+              leftIcon={<Pause className="w-3.5 h-3.5 text-text-primary" />}
               onClick={pauseSimulation}
             >
               Pause
@@ -96,7 +96,7 @@ export const SimulationControls: React.FC<SimulationControlsProps> = () => {
           <div
             className={clsx(
               'h-full transition-all duration-100',
-              isCompleted ? 'bg-flow-free' : isRunning ? 'bg-accent' : 'bg-text-muted'
+              isCompleted ? 'bg-white' : isRunning ? 'bg-white/80' : 'bg-text-muted'
             )}
             style={{ width: `${runState.progress}%` }}
           />

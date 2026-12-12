@@ -9,15 +9,17 @@ const CONGESTION_SCALE = [
 export const MapLegend: React.FC<{ compact?: boolean }> = ({ compact = false }) => {
   return (
     <div className="space-y-2">
-      <div className="text-xs font-medium text-text-primary">Legend</div>
+      <h3 className="font-heading text-xs font-semibold text-text-primary">Legend</h3>
 
-      <div className="p-card rounded-control bg-bg-surface/80 border border-border-subtle space-y-2">
-        <div className="h-1.5 w-full rounded-control overflow-hidden flex">
-          <div className="flex-1 bg-flow-free" />
-          <div className="flex-1 bg-flow-moderate" />
-          <div className="flex-1 bg-flow-congested" />
-        </div>
-        <div className="space-y-1 pt-0.5">
+      <div className="space-y-2.5">
+        <div
+          className="h-2 w-full rounded-control"
+          style={{
+            background:
+              'linear-gradient(90deg, rgba(34,197,94,0.8) 0%, rgba(234,179,8,0.85) 45%, rgba(249,115,22,0.9) 72%, rgba(239,68,68,0.95) 100%)',
+          }}
+        />
+        <div className="space-y-1.5">
           {CONGESTION_SCALE.map((item) => (
             <div key={item.label} className="flex items-center justify-between text-xs">
               <span className="flex items-center gap-2 text-text-primary">
@@ -31,7 +33,7 @@ export const MapLegend: React.FC<{ compact?: boolean }> = ({ compact = false }) 
       </div>
 
       {!compact && (
-        <div className="p-card rounded-control bg-bg-surface/80 border border-border-subtle space-y-1.5 text-xs">
+        <div className="pt-2.5 border-t border-border-subtle/60 space-y-1.5 text-xs">
           <div className="flex items-center gap-2 text-text-primary">
             <span className="w-3.5 h-0.5 bg-accent inline-block" />
             Transit / Metro Corridor
@@ -41,7 +43,11 @@ export const MapLegend: React.FC<{ compact?: boolean }> = ({ compact = false }) 
             Restricted Zone
           </div>
           <div className="flex items-center gap-2 text-text-primary">
-            <span className="w-2 h-2 rounded-full bg-flow-free inline-block ml-0.5" />
+            <span className="inline-flex flex-col items-center justify-center gap-0.5 w-3.5 py-0.5 rounded bg-bg-elevated">
+              <span className="w-1 h-1 rounded-full bg-flow-congested" />
+              <span className="w-1 h-1 rounded-full bg-flow-moderate" />
+              <span className="w-1 h-1 rounded-full bg-flow-free" />
+            </span>
             Signalised Junction
           </div>
         </div>

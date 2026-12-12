@@ -68,6 +68,12 @@ export function formatDelta(value: number, suffix = '%', decimals = 1): string {
   return `${sign}${value.toFixed(decimals)}${suffix}`;
 }
 
+export function truncateLabel(text: string, maxLength = 30): string {
+  const trimmed = text.trim();
+  if (trimmed.length <= maxLength) return trimmed;
+  return `${trimmed.slice(0, Math.max(0, maxLength - 1)).trimEnd()}…`;
+}
+
 export function formatRoadType(type: RoadType): string {
   switch (type) {
     case 'arterial':
