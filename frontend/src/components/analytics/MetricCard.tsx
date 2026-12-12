@@ -25,7 +25,7 @@ export const MetricCard: React.FC<MetricCardProps> = ({
   const isPositiveOutcome = lowerIsBetter ? deltaPct < 0 : deltaPct > 0;
 
   return (
-    <div className="p-card rounded-control bg-bg-surface/80 border border-border-subtle flex flex-col justify-between gap-gap">
+    <div className="p-3 rounded-control bg-white/[0.03] flex flex-col justify-between gap-gap">
       <div className="flex items-center justify-between gap-gap">
         <span className="text-[11px] font-medium text-text-secondary truncate">{label}</span>
         {icon && <span className="shrink-0 text-accent">{icon}</span>}
@@ -45,8 +45,8 @@ export const MetricCard: React.FC<MetricCardProps> = ({
             isNeutral
               ? 'bg-bg-elevated text-text-secondary border-border-subtle'
               : isPositiveOutcome
-                ? 'bg-flow-free/12 text-flow-free border-flow-free/30'
-                : 'bg-flow-congested/12 text-flow-congested border-flow-congested/30'
+                ? 'bg-white/12 text-text-primary border-border-strong'
+                : 'bg-bg-elevated text-text-muted border-border-subtle'
           )}
         >
           {isNeutral ? (

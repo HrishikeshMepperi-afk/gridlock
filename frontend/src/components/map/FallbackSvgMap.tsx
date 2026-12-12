@@ -2,7 +2,9 @@ import React from 'react';
 import type { CityNetwork } from '../../types/simulation';
 import type { MapLayerId, TrafficFlow } from '../../types/traffic';
 import type { SelectedTarget } from '../../store/useProjectStore';
+import { useAppStore } from '../../store/useAppStore';
 import { getCongestionColor, getThemeColor } from '../../utils/formatters';
+import { getBasemapPalette } from './mapStyleBuilder';
 
 interface FallbackSvgMapProps {
   network: CityNetwork;
@@ -45,25 +47,30 @@ export const FallbackSvgMap: React.FC<FallbackSvgMapProps> = ({
       })
       .join(' ');
 
+  const basemapStyle = useAppStore((s) => s.basemapStyle);
+  const palette = getBasemapPalette(basemapStyle);
   const scale = Math.max(0.75, Math.min(1.8, 1 + (zoom - network.zoom) * 0.18));
-  const accent = getThemeColor('--color-accent');
+  const accent = palette.metroAccent;
   const flowFree = getThemeColor('--color-flow-free');
   const flowCongested = getThemeColor('--color-flow-congested');
-  const roadBase = getThemeColor('--color-map-road-base');
-  const casing = getThemeColor('--color-map-casing');
-  const bgMain = getThemeColor('--color-bg-main');
+  const roadBase = palette.roadBase;
+  const casing = palette.casing;
   const textPrimary = getThemeColor('--color-text-primary');
 
   return (
     <svg
       viewBox={`0 0 ${width} ${height}`}
-      className="w-full h-full bg-bg-main"
+      className="w-full h-full"
+      style={{ backgroundColor: palette.bgMain }}
       preserveAspectRatio="xMidYMid slice"
     >
       <defs>
         <pattern id="gis-grid-fallback" width="40" height="40" patternUnits="userSpaceOnUse">
-          <path d="M 40 0 L 0 0 0 40" fill="none" stroke="var(--color-map-grid)" strokeWidth="1" />
+          <path d="M 40 0 L 0 0 0 40" fill="none" stroke={palette.context} strokeOpacity="0.35" strokeWidth="1" />
         </pattern>
+        <filter id="heatmap-glow" x="-20%" y="-20%" width="140%" height="140%">
+          <feGaussianBlur stdDeviation="5" />
+        </filter>
       </defs>
       <rect width={width} height={height} fill="url(#gis-grid-fallback)" />
 
@@ -74,8 +81,8 @@ export const FallbackSvgMap: React.FC<FallbackSvgMapProps> = ({
           <path
             key={`water-${idx}`}
             d={`${toPath(poly)} Z`}
-            fill="var(--color-map-water)"
-            stroke="var(--color-map-context)"
+            fill={palette.water}
+            stroke={palette.context}
             strokeWidth="1"
           />
         ))}
@@ -85,7 +92,7 @@ export const FallbackSvgMap: React.FC<FallbackSvgMapProps> = ({
             key={`ctx-${idx}`}
             d={toPath(seg)}
             fill="none"
-            stroke="var(--color-map-context)"
+            stroke={palette.context}
             strokeWidth="2"
             strokeLinecap="round"
           />
@@ -148,14 +155,26 @@ export const FallbackSvgMap: React.FC<FallbackSvgMapProps> = ({
                     strokeDasharray="8 6"
                   />
                 ) : (
-                  <path
-                    d={d}
-                    fill="none"
-                    stroke={color}
-                    strokeWidth="5"
-                    strokeLinecap="round"
-                    strokeOpacity="0.92"
-                  />
+                  <>
+                    <path
+                      d={d}
+                      fill="none"
+                      stroke={roadBase}
+                      strokeWidth="4.5"
+                      strokeLinecap="round"
+                    />
+                    {layerVisible.trafficCongestion && (
+                      <path
+                        d={d}
+                        fill="none"
+                        stroke={color}
+                        strokeWidth="12"
+                        strokeLinecap="round"
+                        strokeOpacity="0.6"
+                        filter="url(#heatmap-glow)"
+                      />
+                    )}
+                  </>
                 )}
                 {layerVisible.busRoutes && (road.hasBusRoute || st?.hasDedicatedBusLane) && (
                   <path
@@ -193,22 +212,20 @@ export const FallbackSvgMap: React.FC<FallbackSvgMapProps> = ({
               >
                 <circle cx={cx} cy={cy} r={14} fill="transparent" />
                 {isSelected && (
-                  <circle cx={cx} cy={cy} r={12} fill={accent} fillOpacity="0.25" />
+                  <circle cx={cx} cy={cy} r={14} fill={textPrimary} fillOpacity="0.22" />
                 )}
                 <circle
                   cx={cx}
                   cy={cy}
-                  r={isSelected ? 7.5 : 5.5}
-                  fill={isSelected ? accent : bgMain}
-                  stroke={
-                    isSelected
-                      ? textPrimary
-                      : node.signalTiming.transitSignalPriority
-                        ? accent
-                        : flowFree
-                  }
-                  strokeWidth="2"
+                  r={10}
+                  fill="#09090c"
+                  stroke={isSelected || node.signalTiming.transitSignalPriority ? textPrimary : 'rgba(255,255,255,0.75)'}
+                  strokeWidth="1.5"
                 />
+                <rect x={cx - 3.5} y={cy - 7} width={7} height={14} rx={2.5} fill="#18181b" />
+                <circle cx={cx} cy={cy - 4.2} r={1.6} fill={flowCongested} />
+                <circle cx={cx} cy={cy} r={1.6} fill="#f59e0b" />
+                <circle cx={cx} cy={cy + 4.2} r={1.6} fill={flowFree} />
               </g>
             );
           })}

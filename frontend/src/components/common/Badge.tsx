@@ -12,11 +12,11 @@ interface BadgeProps {
 
 const toneClasses: Record<BadgeTone, string> = {
   neutral: 'bg-bg-elevated text-text-secondary border-border-subtle',
-  accent: 'bg-accent/12 text-accent border-border-strong',
-  bus: 'bg-accent/12 text-accent border-border-strong',
-  success: 'bg-flow-free/12 text-flow-free border-flow-free/30',
-  warning: 'bg-flow-moderate/12 text-flow-moderate border-flow-moderate/30',
-  danger: 'bg-flow-congested/12 text-flow-congested border-flow-congested/30',
+  accent: 'bg-white/12 text-text-primary border-border-strong',
+  bus: 'bg-white/12 text-text-primary border-border-strong',
+  success: 'bg-bg-elevated text-text-primary border-border-subtle',
+  warning: 'bg-bg-elevated text-text-secondary border-border-subtle',
+  danger: 'bg-bg-elevated text-text-primary border-border-strong',
 };
 
 const dotColors: Record<BadgeTone, string> = {

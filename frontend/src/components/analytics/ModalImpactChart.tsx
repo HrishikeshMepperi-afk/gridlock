@@ -25,9 +25,9 @@ export const ModalImpactChart: React.FC<ModalImpactChartProps> = ({ records }) =
                   className={clsx(
                     'tabular-nums font-medium',
                     isBetter
-                      ? 'text-flow-free'
+                      ? 'text-text-primary'
                       : isWorse
-                        ? 'text-flow-congested'
+                        ? 'text-text-muted'
                         : 'text-text-secondary'
                   )}
                 >

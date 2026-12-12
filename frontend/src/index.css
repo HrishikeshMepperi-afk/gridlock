@@ -2,50 +2,51 @@
 @import "maplibre-gl/dist/maplibre-gl.css";
 
 @theme {
-  /* Core Dark Sci-Fi Surfaces */
-  --color-bg-main: #05070B;
-  --color-bg-surface: #090D14;
-  --color-bg-elevated: #0E1520;
-  --color-bg-glass: rgba(9, 13, 20, 0.76);
-  --color-bg-glass-strong: rgba(5, 7, 11, 0.88);
-  --color-bg-glass-hover: rgba(34, 211, 238, 0.08);
+  /* Core Black & White Surfaces */
+  --color-bg-main: #000000;
+  --color-bg-surface: #0a0a0b;
+  --color-bg-elevated: #141416;
+  --color-bg-glass: rgba(10, 10, 11, 0.9);
+  --color-bg-glass-strong: rgba(8, 8, 9, 0.96);
+  --color-bg-glass-hover: rgba(255, 255, 255, 0.08);
 
-  /* Borders */
-  --color-border-subtle: rgba(148, 163, 184, 0.14);
-  --color-border-strong: rgba(34, 211, 238, 0.36);
+  /* Monochrome Borders */
+  --color-border-subtle: rgba(255, 255, 255, 0.12);
+  --color-border-strong: rgba(255, 255, 255, 0.3);
 
-  /* Typography Colors */
-  --color-text-primary: #F1F5F9;
-  --color-text-secondary: #94A3B8;
-  --color-text-muted: #64748B;
+  /* Black & White Typography Colors */
+  --color-text-primary: #ffffff;
+  --color-text-secondary: #a3a3a3;
+  --color-text-muted: #737373;
 
-  /* Brand & Semantic Traffic Status */
-  --color-accent: #22d3ee;
-  --color-accent-hover: #67e8f9;
-  --color-accent-active: #06b6d4;
-  --color-accent-contrast: #05070B;
+  /* Monochrome Brand Accent & Semantic Traffic Status */
+  --color-accent: #ffffff;
+  --color-accent-hover: #e5e5e5;
+  --color-accent-active: #d4d4d4;
+  --color-accent-contrast: #000000;
 
   --color-flow-free: #22c55e;
   --color-flow-moderate: #f59e0b;
   --color-flow-congested: #ef4444;
   --color-flow-severe: #dc2626;
-  --color-flow-closed: #64748b;
+  --color-flow-closed: #737373;
 
-  /* Map Canvas Tokens */
-  --color-map-water: #0A1826;
-  --color-map-park: #0A1418;
-  --color-map-building: #0E1520;
-  --color-map-building-outline: #141E2C;
-  --color-map-context: #162230;
-  --color-map-casing: #040609;
-  --color-map-road-minor: #131C28;
-  --color-map-road-major: #1B2738;
-  --color-map-road-highway: #243448;
-  --color-map-rail: #1C2B3D;
-  --color-map-road-base: #1E293B;
-  --color-map-grid: #0F172A;
+  /* Monochrome Map Canvas Tokens */
+  --color-map-water: #0a0a0c;
+  --color-map-park: #0d0d0f;
+  --color-map-building: #121214;
+  --color-map-building-outline: #1c1c1f;
+  --color-map-context: #1c1c1f;
+  --color-map-casing: #000000;
+  --color-map-road-minor: #17171a;
+  --color-map-road-major: #222226;
+  --color-map-road-highway: #2e2e33;
+  --color-map-rail: #26262a;
+  --color-map-road-base: #222226;
+  --color-map-grid: #141416;
 
-  /* Single Font Family */
+  /* Typography Families */
+  --font-heading: 'Bricolage Grotesque', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --font-mono: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 
@@ -76,6 +77,16 @@
   * {
     border-color: var(--color-border-subtle);
     font-family: var(--font-sans);
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6,
+  .font-heading {
+    font-family: var(--font-heading);
   }
 }
 

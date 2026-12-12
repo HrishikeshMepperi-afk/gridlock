@@ -4,10 +4,7 @@ import {
   Gauge,
   Bus,
   AlertOctagon,
-  ShieldCheck,
   Download,
-  CheckCircle2,
-  AlertTriangle,
 } from 'lucide-react';
 import { clsx } from 'clsx';
 import { useProjectStore } from '../store/useProjectStore';
@@ -15,14 +12,15 @@ import { useComputedAssessment } from '../hooks/useComputedAssessment';
 import {
   formatInrCrore,
   formatTimeOfDay,
+  truncateLabel,
 } from '../utils/formatters';
 import { MetricCard } from '../components/analytics/MetricCard';
 import {
   VolumeTimelineChart,
   SpeedTransitComparisonChart,
   CongestionDistributionChart,
+  ModalSpeedChart,
 } from '../components/analytics/ComparisonChart';
-import { ModalImpactChart } from '../components/analytics/ModalImpactChart';
 import { Button } from '../components/common/Button';
 
 export const ImpactAssessment: React.FC = () => {
@@ -62,12 +60,15 @@ export const ImpactAssessment: React.FC = () => {
   };
 
   return (
-    <div className="p-panel space-y-4">
-      <div className="flex items-center justify-between gap-gap">
+    <div>
+      <section className="px-4 py-4 border-b border-border-subtle flex items-center justify-between gap-gap">
         <div className="min-w-0">
-          <div className="text-xs font-semibold text-text-primary truncate">
-            {activeScenario?.name ?? 'Scenario Impact'}
-          </div>
+          <h3
+            className="font-heading text-xs font-semibold text-text-primary truncate"
+            title={activeScenario?.name ?? 'Scenario Impact'}
+          >
+            {truncateLabel(activeScenario?.name ?? 'Scenario Impact')}
+          </h3>
           <div className="text-[11px] text-text-secondary tabular-nums">
             {interventions.filter((i) => i.enabled).length} active ·{' '}
             {formatInrCrore(assessment.estimatedCapexInrCrore)}
@@ -81,9 +82,9 @@ export const ImpactAssessment: React.FC = () => {
         >
           Export
         </Button>
-      </div>
+      </section>
 
-      <div className="grid grid-cols-2 gap-gap">
+      <section className="px-4 py-4 border-b border-border-subtle grid grid-cols-2 gap-2.5">
         <MetricCard
           label="Travel Time"
           baselineValue={assessment.baselineMetrics.avgTravelTimeMin.toFixed(1)}
@@ -131,85 +132,41 @@ export const ImpactAssessment: React.FC = () => {
           lowerIsBetter
           icon={<AlertOctagon className="w-3.5 h-3.5" />}
         />
-      </div>
+      </section>
 
-      <MetricCard
-        label="Pedestrian Safety Score"
-        baselineValue={String(assessment.baselineMetrics.pedestrianSafetyScore)}
-        modifiedValue={String(assessment.modifiedMetrics.pedestrianSafetyScore)}
-        unit="/100"
-        deltaPct={pct(
-          assessment.modifiedMetrics.pedestrianSafetyScore,
-          assessment.baselineMetrics.pedestrianSafetyScore
-        )}
-        icon={<ShieldCheck className="w-3.5 h-3.5" />}
-      />
-
-      {/* Key Findings */}
-      <div className="p-card rounded-control bg-bg-surface/80 border border-border-subtle space-y-2">
-        <div className="flex items-center gap-1.5 text-xs font-semibold text-flow-free">
-          <CheckCircle2 className="w-3.5 h-3.5" />
-          <span>Measured Gains</span>
-        </div>
-        <ul className="space-y-1.5 text-[11px] text-text-secondary leading-relaxed">
-          {assessment.positiveFindings.map((item, idx) => (
-            <li key={idx} className="flex items-start gap-2">
-              <span className="w-1.5 h-1.5 rounded-full bg-flow-free mt-1.5 shrink-0" />
-              <span>{item}</span>
-            </li>
-          ))}
-        </ul>
-      </div>
-
-      {assessment.spilloverRisks.length > 0 && (
-        <div className="p-card rounded-control bg-bg-surface/80 border border-border-subtle space-y-2">
-          <div className="flex items-center gap-1.5 text-xs font-semibold text-flow-moderate">
-            <AlertTriangle className="w-3.5 h-3.5" />
-            <span>Spillover Risks</span>
-          </div>
-          <ul className="space-y-1.5 text-[11px] text-text-secondary leading-relaxed">
-            {assessment.spilloverRisks.map((item, idx) => (
-              <li key={idx} className="flex items-start gap-2">
-                <span className="w-1.5 h-1.5 rounded-full bg-flow-moderate mt-1.5 shrink-0" />
-                <span>{item}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-
-      <ModalImpactChart records={assessment.modalImpacts} />
       <VolumeTimelineChart data={assessment.hourlySeries} />
       <SpeedTransitComparisonChart data={assessment.hourlySeries} />
+      <ModalSpeedChart records={assessment.modalImpacts} />
       <CongestionDistributionChart roadImpacts={assessment.roadImpacts} />
 
       {/* Corridor Impact List */}
-      <section className="space-y-2 pt-2 border-t border-border-subtle">
-        <div className="text-xs font-medium text-text-primary">
+      <section className="px-4 py-4 space-y-2.5">
+        <h3 className="font-heading text-xs font-semibold text-text-primary">
           Corridor Outcomes
-        </div>
-        <div className="space-y-1.5">
-          {assessment.roadImpacts.map((row) => (
+        </h3>
+        <div className="divide-y divide-border-subtle/60">
+          {assessment.roadImpacts.slice(0, 6).map((row) => (
             <button
               key={row.roadId}
               type="button"
               onClick={() => selectTarget({ type: 'road', id: row.roadId })}
-              className="w-full p-2.5 rounded-control bg-bg-surface/70 border border-border-subtle hover:border-border-strong text-left transition-colors cursor-pointer"
+              className="w-full py-2.5 px-2 -mx-2 rounded-control hover:bg-white/[0.03] text-left transition-colors cursor-pointer"
             >
               <div className="flex items-center justify-between gap-gap text-xs">
-                <span className="font-medium text-text-primary truncate">{row.roadName}</span>
+                <span className="font-medium text-text-primary truncate" title={row.roadName}>
+                  {truncateLabel(row.roadName)}
+                </span>
                 <span
                   className={clsx(
                     'tabular-nums text-[11px] font-medium shrink-0',
                     row.modifiedSpeed >= row.baselineSpeed
-                      ? 'text-flow-free'
-                      : 'text-flow-congested'
+                      ? 'text-text-primary'
+                      : 'text-text-muted'
                   )}
                 >
                   {row.baselineSpeed.toFixed(0)} → {row.modifiedSpeed.toFixed(0)} km/h
                 </span>
               </div>
-              <div className="mt-1 text-[11px] text-text-secondary truncate">{row.reason}</div>
             </button>
           ))}
         </div>
