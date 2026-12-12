@@ -24,6 +24,7 @@ export interface SimulationContext {
   cityId: string;
   projectId: string;
   scenarioId: string;
+  scenarioVersion: number;
   roads: Road[];
   intersections: Intersection[];
   interventions: Intervention[];
@@ -164,6 +165,7 @@ export async function loadSimulationContext(
       cityId: project.cityId,
       projectId,
       scenarioId,
+      scenarioVersion: scenario.version,
       roads: roadRows.map((r) => ({
         id: r.id,
         cityId: r.cityId,

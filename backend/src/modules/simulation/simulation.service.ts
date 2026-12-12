@@ -75,6 +75,16 @@ function getLevelOfService(vcRatio: number, isClosed: boolean): LevelOfService {
   return 'F';
 }
 
+function extractInterventionParams(
+  config: Intervention['config']
+): Record<string, unknown> {
+  const raw = config as Record<string, unknown>;
+  if (raw && typeof raw.params === 'object' && raw.params !== null) {
+    return raw.params as Record<string, unknown>;
+  }
+  return raw ?? {};
+}
+
 function buildGraphFromContext(
   roads: readonly Road[],
   intersections: readonly Intersection[],
@@ -98,12 +108,17 @@ function buildGraphFromContext(
     } else if (item.targetType === 'intersection' && item.intersectionId) {
       const junction = intersections.find((n) => n.id === item.intersectionId);
       if (junction) {
+        const params = extractInterventionParams(item.config);
         const delayMult = item.type === 'junction_redesign' ? 0.78 : 0.86;
+        const hasTsp = item.type === 'signal_timing' && params.transitSignalPriority === true;
         for (const rId of junction.connectedRoadIds) {
           junctionDelayFactorByRoad.set(
             rId,
             (junctionDelayFactorByRoad.get(rId) ?? 1) * delayMult
           );
+          if (hasTsp) {
+            busSpeedBoostByRoad.set(rId, (busSpeedBoostByRoad.get(rId) ?? 1) * 1.18);
+          }
         }
         safetyBoost += 4;
       }
@@ -121,21 +136,35 @@ function buildGraphFromContext(
     let freeFlowSpeedKmh = Math.max(15, road.speedLimitKmh);
     let capacityMultiplier = 1;
     let isClosed = false;
-    let busBoost = 1;
+    let forceOneWay = false;
+    let busBoost = busSpeedBoostByRoad.get(road.id) ?? 1;
 
     for (const item of roadInterventions.get(road.id) ?? []) {
-      const params = (item.config.params as Record<string, unknown> | undefined) ?? item.config;
+      const params = extractInterventionParams(item.config);
       switch (item.type) {
         case 'road_closure':
-          isClosed = true;
+          if (params.closureStatus === 'partial_closure') {
+            capacityMultiplier *= 0.5;
+          } else {
+            isClosed = true;
+          }
           safetyBoost += 6;
           break;
         case 'bus_lane': {
-          const converted = typeof params.lanesConverted === 'number' ? params.lanesConverted : 1;
+          const converted =
+            typeof params.lanesAffected === 'number'
+              ? params.lanesAffected
+              : typeof params.lanesConverted === 'number'
+                ? params.lanesConverted
+                : 1;
           effectiveLanes = Math.max(1, effectiveLanes - converted);
           busBoost *= 1.42;
           break;
         }
+        case 'one_way_conversion':
+          forceOneWay = true;
+          capacityMultiplier *= 1.15;
+          break;
         case 'road_widening':
           effectiveLanes += 1;
           break;
@@ -172,7 +201,7 @@ function buildGraphFromContext(
 
     busSpeedBoostByRoad.set(road.id, busBoost);
 
-    if (road.oneWay) {
+    if (road.oneWay || forceOneWay) {
       const linkId = `${road.id}:fwd`;
       links.push({
         id: linkId,
@@ -405,6 +434,7 @@ export async function triggerSimulation(
   const inputConfig: SimulationInput = {
     projectId: dto.projectId,
     scenarioId: dto.scenarioId,
+    scenarioVersion: ctx.scenarioVersion,
     cityId: ctx.cityId,
     timeOfDayMinutes: dto.timeOfDayMinutes,
     interventions: ctx.interventions,

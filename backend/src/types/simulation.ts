@@ -167,49 +167,284 @@ export interface SimulationResult {
   createdAt: string;
 }
 
+export type MetricDirection = 'lower_is_better' | 'higher_is_better' | 'context_dependent';
+
+export type MetricChangeInterpretation =
+  | 'improvement'
+  | 'deterioration'
+  | 'negligible'
+  | 'neutral'
+  | 'unavailable';
+
+export interface MetricComparison {
+  key: string;
+  label: string;
+  unit: string;
+  direction: MetricDirection;
+  baselineValue: number | null;
+  proposedValue: number | null;
+  absoluteChange: number | null;
+  percentageChange: number | null;
+  interpretation: MetricChangeInterpretation;
+  note?: string;
+}
+
+export type EntityImpactClassification =
+  | 'improved'
+  | 'deteriorated'
+  | 'negligible'
+  | 'mixed'
+  | 'unmatched';
+
+export type PresenceStatus = 'matched' | 'baseline_only' | 'proposed_only';
+
 export interface RoadImpact {
   roadId: string;
   roadName: string;
   locality: string;
   roadType: RoadType;
-  baselineVolume: number;
-  modifiedVolume: number;
-  baselinePcu: number;
-  modifiedPcu: number;
-  baselineSpeed: number;
-  modifiedSpeed: number;
-  baselineCongestion: number;
-  modifiedCongestion: number;
-  levelOfService: LevelOfService;
-  deltaTravelTimePct: number;
+  presenceStatus: PresenceStatus;
+  isInterventionTarget: boolean;
+  baselineVolume: number | null;
+  modifiedVolume: number | null;
+  volumeDeltaVph: number | null;
+  volumeDeltaPct: number | null;
+  baselinePcu: number | null;
+  modifiedPcu: number | null;
+  pcuDelta: number | null;
+  pcuDeltaPct: number | null;
+  baselineSpeed: number | null;
+  modifiedSpeed: number | null;
+  speedDeltaKmh: number | null;
+  speedDeltaPct: number | null;
+  baselineTravelTimeMin: number | null;
+  proposedTravelTimeMin: number | null;
+  travelTimeDeltaMin: number | null;
+  deltaTravelTimePct: number | null;
+  baselineCongestion: number | null;
+  modifiedCongestion: number | null;
+  congestionDelta: number | null;
+  congestionDeltaPct: number | null;
+  baselineLevelOfService: LevelOfService | null;
+  levelOfService: LevelOfService | null;
+  redistributionFlag: boolean;
+  unintendedCongestionFlag: boolean;
+  classification: EntityImpactClassification;
   impactType: 'positive' | 'negative' | 'mixed' | 'neutral';
   reason: string;
 }
+
+export type JunctionDataSource =
+  | 'simulation_direct'
+  | 'approach_flow_derived'
+  | 'unavailable';
+
+export type JunctionBottleneckStatus =
+  | 'improved_flow'
+  | 'reduced_delay'
+  | 'increased_delay'
+  | 'new_bottleneck'
+  | 'stable'
+  | 'unavailable';
 
 export interface JunctionImpact {
   intersectionId: string;
   intersectionName: string;
   locality: string;
-  baselineDelaySec: number;
-  modifiedDelaySec: number;
-  baselineQueueMeters: number;
-  modifiedQueueMeters: number;
-  pedestrianWaitDeltaPct: number;
+  junctionType: string;
+  connectedRoadIds: string[];
+  dataSource: JunctionDataSource;
+  baselineDelaySec: number | null;
+  modifiedDelaySec: number | null;
+  delayDeltaSec: number | null;
+  delayDeltaPct: number | null;
+  baselineApproachCongestion: number | null;
+  proposedApproachCongestion: number | null;
+  approachCongestionDelta: number | null;
+  approachCongestionDeltaPct: number | null;
+  baselineQueueMeters: number | null;
+  modifiedQueueMeters: number | null;
+  queueMetricAvailable: boolean;
+  spillbackAvailable: boolean;
+  spillbackRisk: 'low' | 'moderate' | 'high' | 'unavailable';
+  pedestrianWaitDeltaPct: number | null;
+  bottleneckStatus: JunctionBottleneckStatus;
+  classification: EntityImpactClassification;
   impactType: 'positive' | 'negative' | 'mixed' | 'neutral';
   reason: string;
+  dataNote?: string;
 }
+
+export interface NetworkImpactSummary {
+  overallOutcome: 'net_positive' | 'net_negative' | 'mixed' | 'negligible';
+  headline: string;
+  narrative: string;
+  benefitsConcentratedInTargetArea: boolean;
+  trafficDisplacedToNeighbouringRoads: boolean;
+  hasSignificantTradeOffs: boolean;
+  metrics: {
+    avgTravelTime: MetricComparison;
+    avgVehicleSpeed: MetricComparison;
+    totalThroughputVph: MetricComparison;
+    totalThroughputPcuHr: MetricComparison;
+    congestionIndex: MetricComparison;
+    busTravelTime: MetricComparison;
+    avgJunctionDelay: MetricComparison;
+    congestedRoadKm: MetricComparison;
+  };
+  networkTravelTimeImpactMin: number | null;
+  networkTravelTimeImpactPct: number | null;
+  trafficRedistribution: {
+    redistributedRoadCount: number;
+    unintendedCongestionRoadCount: number;
+    maxDiversionIncreasePct: number | null;
+    maxDiversionDecreasePct: number | null;
+    affectedCorridorNames: string[];
+  };
+  counts: {
+    totalRoadsEvaluated: number;
+    roadsImproved: number;
+    roadsDeteriorated: number;
+    roadsNegligible: number;
+    roadsMixed: number;
+    roadsUnmatched: number;
+    totalJunctionsEvaluated: number;
+    junctionsImproved: number;
+    junctionsDeteriorated: number;
+    junctionsNegligible: number;
+    junctionsUnavailable: number;
+  };
+}
+
+export interface CapexCostLineItem {
+  component: string;
+  unit: string;
+  quantity: number;
+  unitCostInr: number;
+  lowInr: number;
+  expectedInr: number;
+  highInr: number;
+  assumptionBasis: string;
+  provisional: boolean;
+}
+
+export interface InterventionCapexBreakdown {
+  interventionId: string;
+  interventionType: InterventionType;
+  label: string;
+  targetName: string;
+  roadLengthMeters: number | null;
+  lanesAffected: number | null;
+  provisional: boolean;
+  provisionalReasons: string[];
+  items: CapexCostLineItem[];
+  oneTimeCapexInr: {
+    low: number;
+    expected: number;
+    high: number;
+  };
+  annualOpexInr: {
+    low: number;
+    expected: number;
+    high: number;
+  };
+}
+
+export interface CapexEstimate {
+  currency: 'INR';
+  assumptionVersion: string;
+  assumptionDescription: string;
+  provisional: boolean;
+  disclaimer: string;
+  totalCapexInr: {
+    low: number;
+    expected: number;
+    high: number;
+  };
+  totalCapexInrCrore: {
+    low: number;
+    expected: number;
+    high: number;
+  };
+  annualOpexInr: {
+    low: number;
+    expected: number;
+    high: number;
+  };
+  formattedTotals: {
+    low: string;
+    expected: string;
+    high: string;
+    annualOpexExpected: string;
+  };
+  interventions: InterventionCapexBreakdown[];
+  assumptionsUsed: Record<string, unknown>;
+}
+
+export interface AssessmentSummaryReport {
+  keyBenefits: string[];
+  negativeImpacts: string[];
+  affectedRoads: Array<{
+    roadId: string;
+    roadName: string;
+    locality: string;
+    classification: EntityImpactClassification;
+    reason: string;
+  }>;
+  affectedJunctions: Array<{
+    intersectionId: string;
+    intersectionName: string;
+    locality: string;
+    classification: EntityImpactClassification;
+    reason: string;
+  }>;
+  networkTradeOffs: string[];
+  capexSummary: string;
+  dataLimitations: string[];
+  recommendations: string[];
+}
+
+export interface SimulationAssumptionsMetadata {
+  baselineEngineVersion: string;
+  proposedEngineVersion: string;
+  baselineTimeOfDayMinutes: number;
+  proposedTimeOfDayMinutes: number;
+  baselineScenarioVersion: number;
+  proposedScenarioVersion: number;
+  cityId: string;
+  studyArea: string;
+  modelType: string;
+  disclaimer: string;
+}
+
+export type AssessmentStatus = 'completed' | 'failed';
 
 export interface ImpactAssessment {
   id: string;
+  projectId: string;
   simulationId: string;
   scenarioId: string;
+  baselineScenarioId: string;
+  proposedScenarioId: string;
+  baselineSimulationId: string;
+  proposedSimulationId: string;
+  baselineResultId: string;
+  proposedResultId: string;
+  status: AssessmentStatus;
+  assessmentVersion: number;
+  assessedAt: string;
+  simulationAssumptions: SimulationAssumptionsMetadata;
   baselineMetrics: TrafficMetrics;
   modifiedMetrics: TrafficMetrics;
+  networkImpact: NetworkImpactSummary;
   roadImpacts: RoadImpact[];
   junctionImpacts: JunctionImpact[];
+  capexEstimate: CapexEstimate;
+  summary: AssessmentSummaryReport;
   positiveFindings: string[];
   spilloverRisks: string[];
   recommendedMitigations: string[];
+  dataLimitations: string[];
   estimatedCapexInrCrore: number;
   createdAt: string;
   updatedAt: string;
