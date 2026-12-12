@@ -98,13 +98,13 @@ describe('API v1 Route Contracts & Validation', () => {
 
     const reportRes = await app.inject({
       method: 'POST',
-      url: '/api/v1/reports',
+      url: '/api/v1/assessments/not-a-uuid/reports',
       payload: {
-        projectId: '11111111-1111-4111-8111-111111111111',
         title: 'HITEC City DPR Impact Brief',
         format: 'pdf',
       },
     });
-    expect(reportRes.statusCode).toBe(501);
+    expect(reportRes.statusCode).toBe(400);
+    expect(reportRes.json().error.code).toBe('VALIDATION_ERROR');
   });
 });

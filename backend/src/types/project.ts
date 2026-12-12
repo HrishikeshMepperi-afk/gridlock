@@ -61,6 +61,7 @@ export interface PlanningProject {
 }
 
 export type ReportFormat = 'json' | 'pdf' | 'geojson' | 'csv';
+export type ReportStatus = 'generating' | 'completed' | 'failed';
 
 export interface PlanningReport {
   id: string;
@@ -69,8 +70,16 @@ export interface PlanningReport {
   generatedById: string | null;
   title: string;
   format: ReportFormat;
+  status: ReportStatus;
+  reportVersion: number;
+  schemaVersion: string;
+  mimeType: string;
+  fileName: string | null;
+  byteSize: number;
   summary: string;
   storageUrl: string | null;
+  capexAssumptionVersion: string | null;
+  generatedAt: string;
   createdAt: string;
   updatedAt: string;
 }
